@@ -468,6 +468,41 @@ function track(name, params = {}, standard = null){
     if (standard) fbq('track', standard.event, standard.params || {});
   }
   console.log('[evento]', name, params, standard ? '+ ' + standard.event : '');
+  const painel = PAINEL_EVENTOS[name];
+  if (painel) enviarPainel(painel);
+}
+
+/* ======================= PAINEL (n8n) =======================
+   Cada etapa vai, anônima, para o n8n da Scale, que alimenta o painel da leitura no Claude.
+   Sem nome, e-mail ou telefone: só um código aleatório por visita. Visitas abertas fora do
+   site publicado (arquivo local, prévia no Claude) ficam de fora dos números. */
+const PAINEL_URL = 'https://webhook.agenciascale.com.br/webhook/aroeira-evento';
+const PAINEL_EVENTOS = {
+  Leitura_Inicio: 'inicio', Leitura_P1: 'p1', Leitura_P2: 'p2', Leitura_P3: 'p3', Leitura_P4: 'p4',
+  Leitura_Resultado: 'resultado', Leitura_VerOferta: 'oferta', Leitura_CliqueKit: 'clique',
+  Leitura_VerCaso: 'caso', Leitura_VerLaudo: 'laudo'
+};
+const SESSAO = (() => {
+  const novo = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '');
+  try { let v = sessionStorage.getItem('aroeira_sessao'); if (!v) { v = novo(); sessionStorage.setItem('aroeira_sessao', v); } return v; }
+  catch (e) { return novo(); }
+})();
+function enviarPainel(evento){
+  try {
+    const q = new URLSearchParams(location.search);
+    const dados = new URLSearchParams({
+      sessao: SESSAO, evento, etapa: String(S.step),
+      q1: S.a[0] || '', q2: S.a[1] || '', q3: (S.a[2] || []).join(','), q4: S.a[3] || '',
+      kit: S.step === 6 || evento === 'clique' || evento === 'oferta' ? KITS[S.a[0] || 'queda'].name : '',
+      utm_source: q.get('utm_source') || '', utm_medium: q.get('utm_medium') || '', utm_campaign: q.get('utm_campaign') || '',
+      utm_content: q.get('utm_content') || '', utm_term: q.get('utm_term') || '',
+      dispositivo: matchMedia('(max-width: 767px)').matches ? 'celular' : 'computador',
+      origem: location.hostname || ''
+    });
+    if (!(navigator.sendBeacon && navigator.sendBeacon(PAINEL_URL, dados))) {
+      fetch(PAINEL_URL, { method: 'POST', body: dados, mode: 'no-cors', keepalive: true }).catch(() => {});
+    }
+  } catch (e) { /* o painel nunca pode travar a página */ }
 }
 /* repassa UTMs e fbclid do anúncio para o link da loja (atribuição da venda) */
 function withUtm(url){
@@ -517,6 +552,7 @@ function vIntro(){
     <div class="pact up s5"><span style="color:var(--gold);flex-shrink:0">${I.shield}</span><p><strong>Combinado?</strong> Responda como está hoje, não como você gostaria que estivesse. Quanto mais real, mais precisa vai ser a sua leitura.</p></div>
     <button class="btn shine up s6" data-act="start">Começar minha leitura ${I.arrow}</button>
     <p class="authority up s7">Baseado na pesquisa de doutorado da Dra. Elizabeth Borgo · patente depositada no INPI</p>
+    <p class="authority up s7" style="margin-top:-8px">Suas respostas são anônimas e usadas só para melhorar esta experiência.</p>
   </div>`;
 }
 
@@ -955,6 +991,7 @@ document.addEventListener('click', e => {
 });
 
 render(true);
+enviarPainel('abriu');
 </script>
 </body>
 </html>
