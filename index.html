@@ -509,10 +509,32 @@ function enviarPainel(evento){
       dispositivo: matchMedia('(max-width: 767px)').matches ? 'celular' : 'computador',
       origem: location.hostname || ''
     });
-    if (!(navigator.sendBeacon && navigator.sendBeacon(PAINEL_URL, dados))) {
-      fetch(PAINEL_URL, { method: 'POST', body: dados, mode: 'no-cors', keepalive: true }).catch(() => {});
+    const beacon = () => { try { return !!(navigator.sendBeacon && navigator.sendBeacon(PAINEL_URL, dados)); } catch (e) { return false; } };
+    if (window.fetch) {
+      fetch(PAINEL_URL, { method: 'POST', body: dados, mode: 'no-cors', keepalive: true, credentials: 'omit' })
+        .then(() => logPainel(evento, true))
+        .catch(() => logPainel(evento, beacon(), 'reenviado'));
+    } else {
+      logPainel(evento, beacon());
     }
-  } catch (e) { /* o painel nunca pode travar a página */ }
+  } catch (e) { logPainel(evento, false, String(e && e.message || e)); }
+}
+/* modo de teste: abra a página com ?teste_painel=1 para ver na tela cada etapa enviada */
+const TESTE_PAINEL = /[?&]teste_painel=1/.test(location.search);
+function logPainel(evento, ok, obs){
+  if (!TESTE_PAINEL) return;
+  try {
+    let box = document.getElementById('teste-painel');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'teste-painel';
+      box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;max-width:260px;background:#000c;color:#fff;font:12px/1.5 system-ui;padding:8px 10px;border-radius:10px;pointer-events:none';
+      document.body.appendChild(box);
+    }
+    const l = document.createElement('div');
+    l.textContent = (ok ? '✓ ' : '✗ ') + evento + (obs ? ' (' + obs + ')' : '');
+    box.appendChild(l);
+    while (box.childNodes.length > 14) box.removeChild(box.firstChild);
+  } catch (e) {}
 }
 /* repassa UTMs e fbclid do anúncio para o link da loja (atribuição da venda) */
 function withUtm(url){
