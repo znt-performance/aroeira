@@ -458,6 +458,16 @@ if (PIXEL_ID) {
   fbq('track', 'PageView');
 }
 window.dataLayer = window.dataLayer || [];
+/* GOOGLE TAG MANAGER — cole o ID do contêiner (GTM-XXXXXXX). Vazio = o GTM não carrega.
+   Os eventos da leitura (Leitura_Inicio, Leitura_P1 a P4, Leitura_Resultado, Leitura_VerOferta,
+   Leitura_CliqueKit, Leitura_VerCaso, Leitura_VerLaudo) já vão para o dataLayer. */
+const GTM_ID = '';
+if (GTM_ID) {
+  window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+  const g = document.createElement('script'); g.async = true;
+  g.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(GTM_ID);
+  document.head.appendChild(g);
+}
 const fired = new Set();
 function track(name, params = {}, standard = null){
   if (fired.has(name)) return;
