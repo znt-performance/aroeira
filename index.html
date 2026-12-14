@@ -172,6 +172,10 @@ p{margin:0}
 .inds{display:flex;flex-direction:column;gap:12px;width:100%}
 .ind-top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
 .ind-top b{font-weight:800}
+.ind-why{font-size:12.5px;line-height:1.5;color:var(--muted);margin-top:7px}
+.ind-why b{color:var(--soft);font-weight:700}
+.map-how{font-size:13px;line-height:1.5;color:var(--muted);margin-bottom:16px}
+.inds{gap:16px!important}
 .bar{height:9px;border-radius:5px;background:var(--bg);overflow:hidden}
 .bar i{display:block;height:100%;width:0;border-radius:5px;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
 .sec h3{font-size:20px;font-weight:700;margin-bottom:10px}
@@ -576,22 +580,45 @@ function vLoading(){
   </div>`;
 }
 
+/* níveis do mapa + o porquê de cada um, sempre a partir das respostas da pessoa */
 function scores(){
   const a = S.a, t = triedList();
   const s = { inf:1, mic:1, ole:1, fio:1 };
-  if (a[0] === 'queda') s.fio = 3;
-  if (a[0] === 'cresce') s.fio = 2;
-  if (a[0] === 'oleo') { s.ole = 3; s.mic = 2; }
-  if (a[1] === 'stress' || a[1] === 'quimica') s.inf += 1;
-  if (a[1] === 'peso' || a[1] === 'parto') s.fio = Math.max(s.fio, 2);
-  if (t.includes('shampoo')) s.mic += 1;
-  if (t.includes('remedio')) s.inf += 1;
-  if (t.length >= 2) s.inf += 1;
-  if (a[3] === 'oleoso') { s.ole = 3; s.mic += 1; }
-  if (a[3] === 'coca') s.inf = 3;
-  if (a[3] === 'descama') { s.mic = 3; s.inf += 1; }
-  if (a[3] === 'normal') s.inf += 1;
+  const why = { inf:[], mic:[], ole:[], fio:[] };
+  if (a[0] === 'queda') { s.fio = 3; why.fio.push('você contou que o cabelo está caindo além do normal'); }
+  if (a[0] === 'cresce') { s.fio = 2; why.fio.push('fios finos e que não crescem são sinal de fio enfraquecido'); }
+  if (a[0] === 'oleo') { s.ole = 3; s.mic = 2; why.ole.push('oleosidade foi o que você apontou como maior incômodo'); why.mic.push('oleosidade, coceira e caspa costumam vir de uma microbiota desequilibrada'); }
+  if (a[1] === 'stress') { s.inf += 1; why.inf.push('fases de estresse aumentam a inflamação no couro cabeludo'); }
+  if (a[1] === 'quimica') { s.inf += 1; why.inf.push('química e calor sensibilizam a barreira do couro cabeludo'); }
+  if (a[1] === 'peso') { s.fio = Math.max(s.fio, 2); why.fio.push('perder peso rápido costuma deixar o fio mais frágil'); }
+  if (a[1] === 'parto') { s.fio = Math.max(s.fio, 2); why.fio.push('o pós-parto leva muitos fios para a fase de queda ao mesmo tempo'); }
+  if (t.includes('shampoo')) { s.mic += 1; why.mic.push('muitos shampoos de farmácia usam conservantes que eliminam micro-organismos sem distinção'); }
+  if (t.includes('remedio')) { s.inf += 1; why.inf.push('você já estimulou o fio, mas nada tratou o solo onde ele nasce'); }
+  if (t.length >= 2) { s.inf += 1; why.inf.push('quando várias tentativas não resolvem, a causa costuma estar no solo, ainda sem tratamento'); }
+  if (a[3] === 'oleoso') { s.ole = 3; s.mic += 1; why.ole.unshift('a raiz fica oleosa em menos de um dia'); why.mic.unshift('o excesso de óleo alimenta micro-organismos que desequilibram o solo'); }
+  if (a[3] === 'coca') { s.inf = 3; why.inf.unshift('coceira e sensibilidade são o sinal mais claro de inflamação'); }
+  if (a[3] === 'descama') { s.mic = 3; s.inf += 1; why.mic.unshift('descamação costuma andar junto com a microbiota desequilibrada'); why.inf.unshift('a descamação costuma vir acompanhada de inflamação'); }
+  if (a[3] === 'normal') {
+    s.inf += 1;
+    why.inf.unshift('mesmo com o couro cabeludo parecendo normal, a inflamação pode ser silenciosa: ela não aparece a olho nu, mas afina o fio aos poucos');
+  }
   Object.keys(s).forEach(k => s[k] = Math.min(3, Math.max(1, s[k])));
+  /* quem vê o couro cabeludo normal no espelho não recebe "Alerta" de inflamação */
+  if (a[3] === 'normal' && s.inf > 2) s.inf = 2;
+  const ok = {
+    inf:'nenhuma resposta sua indica inflamação.',
+    mic:'nada nas suas respostas indica desequilíbrio aqui.',
+    ole:'você não relatou excesso de oleosidade.',
+    fio:'suas respostas não indicam fio fragilizado.'
+  };
+  const txt = {};
+  Object.keys(s).forEach(k => {
+    const list = why[k].slice(0, 2); /* no máximo 2 motivos, começando pelo que a pessoa vê hoje */
+    if (!list.length) { txt[k] = ok[k][0].toUpperCase() + ok[k].slice(1); return; }
+    const first = list[0][0].toUpperCase() + list[0].slice(1);
+    txt[k] = list.length > 1 ? first + '; e ' + list.slice(1).join('; e ') + '.' : first + '.';
+  });
+  s.why = txt;
   return s;
 }
 
@@ -625,8 +652,8 @@ function vResult(){
     + (S.a[2].includes('nada') ? `<span class="chip">Primeira tentativa</span>` : '')
     + `<span class="chip">${QS[3].o.find(o => o.id === S.a[3]).c}</span>`;
 
-  const inds = [['Inflamação', s.inf], ['Microbiota', s.mic], ['Oleosidade', s.ole], ['Fragilidade do fio', s.fio]]
-    .map(([n, k]) => `<div><div class="ind-top"><span>${n}</span><b style="color:${LEVEL[k].c}">${LEVEL[k].l}</b></div><div class="bar"><i data-w="${LEVEL[k].w}" style="background:${LEVEL[k].c}"></i></div></div>`).join('');
+  const inds = [['Inflamação', 'inf'], ['Microbiota', 'mic'], ['Oleosidade', 'ole'], ['Fragilidade do fio', 'fio']]
+    .map(([n, key]) => { const k = s[key]; return `<div><div class="ind-top"><span>${n}</span><b style="color:${LEVEL[k].c}">${LEVEL[k].l}</b></div><div class="bar"><i data-w="${LEVEL[k].w}" style="background:${LEVEL[k].c}"></i></div><p class="ind-why"><b>Por quê:</b> ${s.why[key]}</p></div>`; }).join('');
 
   let why;
   if (t.length === 0) {
@@ -677,7 +704,8 @@ function vResult(){
         </div>
 
         <section class="card up s5" data-sec>
-          <h3 style="font-size:18px;margin-bottom:16px">Mapa do seu solo capilar</h3>
+          <h3 style="font-size:18px;margin-bottom:6px">Mapa do seu solo capilar</h3>
+          <p class="map-how">Montado a partir das suas 4 respostas. Boa parte do que acontece no couro cabeludo não aparece no espelho. Por isso o problema costuma passar despercebido até o fio sentir.</p>
           <div class="map">
             <div class="gauge">
               <svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" stroke="#17221A" stroke-width="12" fill="none"/>
