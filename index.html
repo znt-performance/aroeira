@@ -312,7 +312,6 @@ input[type=range]{width:100%;accent-color:var(--gold);height:44px;margin:0;curso
       <div>✓&nbsp; Pesquisa de doutorado da Dra. Elizabeth Borgo</div>
       <div>✓&nbsp; Patente depositada no INPI</div>
       <div>✓&nbsp; Testado dermatologicamente, sem conservante sintético</div>
-      <div>✓&nbsp; Garantia de 30 dias</div>
     </div>
   </aside>
   <main class="stage" id="stage"></main>
@@ -745,19 +744,9 @@ function vResult(){
       <div class="kit">${kit.name}</div>
       <div class="prods">${PRODUTOS.map(x => `<img src="${x[0]}" alt="${x[1]}" loading="lazy">`).join('')}<span class="plus">+ ${kit.tonic}</span></div>
       <p class="inc">Shampoo, condicionador, máscara e ${kit.tonic}: a rotina completa, do solo ao fio.</p>
-      <div class="guar">
-        <div class="seal" aria-hidden="true">
-          <svg class="rot" width="92" height="92" viewBox="0 0 92 92"><defs><path id="circ" d="M46 46 m-36 0 a36 36 0 1 1 72 0 a36 36 0 1 1 -72 0"/></defs>
-            <circle cx="46" cy="46" r="44" fill="#F1EDDC" stroke="#3F6B47" stroke-width="2"/>
-            <text font-family="Manrope,sans-serif" font-size="8.5" font-weight="800" fill="#3F6B47"><textPath href="#circ" textLength="220" lengthAdjust="spacing">GARANTIA DE 30 DIAS · RISCO ZERO ·</textPath></text></svg>
-          <div class="mid"><b>30</b><span>DIAS</span></div>
-        </div>
-        <div><h4>Teste por 30 dias sem risco</h4><p>Use o tratamento completo. Se não gostar do resultado, você pede o reembolso e recebe seu dinheiro de volta.</p></div>
-      </div>
       <div class="price"><b>${PRICE.now}</b><s>${PRICE.was}</s><span class="off">${PRICE.off}</span></div>
       <p class="terms">${PRICE.terms}. Dura de 30 a 45 dias: ${PRICE.perDay}.</p>
       <a class="btn shine" href="${withUtm(kit.url)}" target="_blank" rel="noopener" data-act="buy">Quero começar meu tratamento ${I.arrow}</a>
-      <div class="mini-guar">${I.shield} Compra protegida pela garantia de 30 dias</div>
     </div>`;
 
   return `
@@ -853,11 +842,6 @@ function vResult(){
             <div><b>Dra. Elizabeth Borgo</b><p>Doutora em Ciências Farmacêuticas, tricologista e diretora de P&amp;D da Ecosmetics. Criou a linha Aroeira a partir da sua tese de doutorado.</p></div>
           </div>
         </section>
-
-        <div class="g-banner">
-          <span class="gb-ic">30d</span>
-          <div><b>Você não arrisca nada</b><span>São 30 dias de garantia: se não gostar, seu dinheiro volta.</span></div>
-        </div>
 
         <div data-sec>${offer}</div>
         <button class="btn-ghost" data-act="restart">Refazer minha leitura</button>
