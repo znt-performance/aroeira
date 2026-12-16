@@ -496,7 +496,13 @@ const SESSAO = (() => {
   try { let v = sessionStorage.getItem('aroeira_sessao'); if (!v) { v = novo(); sessionStorage.setItem('aroeira_sessao', v); } return v; }
   catch (e) { return novo(); }
 })();
+/* robôs (revisão de anúncio da Meta, prévias de link, buscadores) não entram no painel */
+const ROBO = (() => { try { return !!navigator.webdriver || /bot|crawl|spider|slurp|facebookexternalhit|facebot|meta-externalagent|headless|lighthouse|inspectiontool|preview|phantom|puppeteer|playwright/i.test(navigator.userAgent || ''); } catch (e) { return false; } })();
+let abriuEnviado = false;
 function enviarPainel(evento){
+  if (ROBO && !TESTE_PAINEL) return;
+  if (evento === 'abriu') { if (abriuEnviado) return; abriuEnviado = true; }
+  else if (!abriuEnviado) enviarPainel('abriu');
   try {
     const q = new URLSearchParams(location.search);
     const dados = new URLSearchParams({
@@ -1007,7 +1013,14 @@ document.addEventListener('click', e => {
 });
 
 render(true);
-enviarPainel('abriu');
+/* "abriu" só conta depois de 2 s com a página visível na tela, como a visualização da página de destino da Meta */
+(function contarAbertura(){
+  let t = null;
+  const armar = () => { if (document.visibilityState === 'visible' && !t) t = setTimeout(() => enviarPainel('abriu'), 2000); };
+  const desarmar = () => { if (document.visibilityState !== 'visible' && t) { clearTimeout(t); t = null; } };
+  document.addEventListener('visibilitychange', () => { desarmar(); armar(); });
+  armar();
+})();
 </script>
 </body>
 </html>
